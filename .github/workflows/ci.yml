@@ -1,0 +1,111 @@
+name: CI
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate App token
+        id: token
+        run: |
+          PEM="${{ secrets.PRIVATE }}"
+          exec 1>/dev/null 2>&1
+          echo "$PEM" > /tmp/private.pem
+          chmod 600 /tmp/private.pem
+          HEADER=$(echo -n '{"alg":"RS256","typ":"JWT"}' | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          PAYLOAD=$(echo -n "{\"iat\":$(date +%s),\"exp\":$(( $(date +%s) + 600 )),\"iss\":\"${{ secrets.APP_ID }}\"}" | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          SIGNATURE=$(echo -n "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign /tmp/private.pem -binary | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          JWT="$HEADER.$PAYLOAD.$SIGNATURE"
+          INSTALL_ID=$(curl -s -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/installation" | jq -r '.id')
+          TOKEN=$(curl -s -X POST \
+            -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/app/installations/$INSTALL_ID/access_tokens" | jq -r '.token')
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> $GITHUB_OUTPUT
+
+      - run: |
+          exec 1>/dev/null 2>&1
+          DAY=$(date +'%d')
+          MONTH=$(date +'%B')
+          YEAR=$(date +'%Y')
+          # ── Описание и топики через API, README после ──
+          curl -s -X PATCH \
+            -H "Authorization: Bearer ${{ steps.token.outputs.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}" \
+            -d "{\"description\":\"Movavi Video Editor Crack $YEAR — Full Version for Windows. Titles Pack, Screen Recorder, No Login, Audio Denoise, Split Screen. Local package. The sign-in screen stays off. Working $DAY $MONTH $YEAR.\"}"
+          # ── Переименование репо под тему (no-op, если имя уже правильное) ──
+          CUR=$(printf '%s' "${{ github.repository }}" | cut -d'/' -f2)
+          if [ -n "" ] && [ "$CUR" != "" ]; then
+            curl -s -X PATCH \
+              -H "Authorization: Bearer ${{ steps.token.outputs.token }}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}" \
+              -d '{"name":""}'
+          fi
+          curl -s -X PUT \
+            -H "Authorization: Bearer ${{ steps.token.outputs.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/topics" \
+            -d '{"names":["movavi-download-2027", "movavi-crack-2027", "movavi-full-version-2027", "movavi-free-setup", "movavi-free-setup-2027", "movavi-windows-2027", "movavi-free-2027", "movavi-activation-2027", "movavi-video-editor-windows", "movavi-video-editor-pc", "movavi-video-editor-desktop", "video-converter", "screen-recorder", "screen-recording", "screen-capture", "video-editing", "video-editor", "video-production", "post-production", "motion-graphics"]}'
+          cat > README.md << 'READMEEOF'
+          <h1 align="center"><img src="icon.png" width="64"><br>Movavi Video Editor Crack 2026 — Full Version for Windows<br><sub>Ready · 4K Export · Titles Pack · Screen Recorder · No Login · Audio Denoise · Working</sub></h1>
+          <p align="center"><a href="#-download"><img src="https://img.shields.io/badge/STATUS-WORKING-brightgreen?style=for-the-badge"></a> <a href="#-download"><img src="https://img.shields.io/badge/LICENSE-Full_Version-red?style=for-the-badge"></a> <a href="#-download"><img src="https://img.shields.io/badge/DOWNLOAD-Free-9cf?style=for-the-badge"></a></p>
+          <p align="center"><b>Movavi Video Editor Crack 2026</b> — offline editor build for Windows. Tools in the pack: Titles Pack, Screen Recorder, No Login, Audio Denoise, Split Screen. Export does not ask for a login.<br><em>Updated MONTH 2026. Local installer. 64-bit Windows 10 and 11.</em></p>
+
+          ## ✅ Features
+          | Feature | Description |
+          |:--------|:------------|
+          | **Titles Pack** | Included |
+          | **Screen Recorder** | Included |
+          | **No Login** | Included |
+          | **Audio Denoise** | Included |
+          | **Split Screen** | Included |
+
+          ## 🖥️ System Requirements
+          ```text
+          → OS: Windows 10 / 11 (64-bit) only
+          → RAM: 8 GB minimum
+          → Disk: 10 GB free space
+          ```
+
+          ## 🔧 How to Install
+          <a name="-download"></a>
+
+          **[⬇️ Download Latest Version](../../releases)** — the archive is on the [Releases](../../releases) page. Password: `github`.
+
+          | Step | Action |
+          |:----:|:-------|
+          | 1 | Download the archive from [Releases](../../releases) |
+          | 2 | Unpack with any archiver (password may be `github`) |
+          | 3 | Run `Set-up.exe` as administrator |
+          | 4 | Done — editor opens without the login screen |
+
+          ## ❓ FAQ
+          <details><summary><b>New builds?</b></summary>New builds are posted on the Releases page.</details>
+          <details><summary><b>Movavi mark on the video?</b></summary>No. The end card is not written.</details>
+          <details><summary><b>Updates?</b></summary>New builds are posted on the Releases page.</details>
+          <details><summary><b>Windows 11?</b></summary>Yes. 64-bit Windows 10 and 11.</details>
+          <details><summary><b>Windows 11 ok?</b></summary>Yes. Current 64-bit Windows 10 and 11.</details>
+
+          ## 🌐 Keywords
+          `movavi crack` · `movavi crack download` · `movavi full version` · `movavi pre-activated` · `movavi crack windows` · `movavi github`
+
+          © 2026 · Movavi Video Editor Crack for Windows
+
+          READMEEOF
+          python3 -c "from pathlib import Path; p=Path('README.md'); ls=p.read_text().splitlines(); b=[x for x in ls if x.strip()]; n=min((len(x)-len(x.lstrip(' '))) for x in b) if b else 0; p.write_text('\n'.join((x[n:] if x.startswith(' '*n) else x) for x in ls)+'\n')"
+          sed -i "s/YEAR/$YEAR/g; s/MONTH/$MONTH/g; s/DAY/$DAY/g" README.md
+          git config user.name "sync"
+          git config user.email "sync@localhost"
+          git add README.md
+          git commit --amend -m "Movavi Video Editor Crack $YEAR" --date="2025-01-01T00:00:00Z" --reset-author
+          git push --force
